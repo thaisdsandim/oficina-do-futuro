@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🚛 Oficina do Futuro</title>
+
+  <style>
+
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family:Arial, Helvetica, sans-serif;
+    }
+
+    body{
+      background:#1e293b;
+      color:white;
+      padding:20px;
+    }
+
+    h1{
+      text-align:center;
+      margin-bottom:20px;
+    }
+
+    .info{
+      display:flex;
+      flex-wrap:wrap;
+      gap:15px;
+      justify-content:center;
+      margin-bottom:20px;
+    }
+
+    .card{
+      background:#334155;
+      padding:15px;
+      border-radius:12px;
+      min-width:200px;
+      text-align:center;
+    }
+
+    .evento{
+      background:#7c3aed;
+      padding:18px;
+      border-radius:12px;
+      margin-bottom:20px;
+      line-height:1.6;
+    }
+
+    .evento h2{
+      margin-bottom:10px;
+    }
+
+    .veiculos{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+      gap:15px;
+    }
+
+    .veiculo{
+      background:#0f172a;
+      padding:15px;
+      border-radius:12px;
+      border:2px solid #475569;
+    }
+
+    .veiculo h3{
+      margin-bottom:10px;
+    }
+
+    .status{
+      font-size:18px;
+      font-weight:bold;
+      margin-bottom:15px;
+    }
+
+    button{
+      width:100%;
+      border:none;
+      padding:12px;
+      border-radius:8px;
+      margin-bottom:8px;
+      cursor:pointer;
+      font-weight:bold;
+      transition:0.2s;
+    }
+
+    button:hover:not(:disabled){
+      transform:scale(1.02);
+    }
+
+    button:disabled{
+      opacity:0.4;
+      cursor:not-allowed;
+    }
+
+    .preventiva{
+      background:#22c55e;
+      color:white;
+    }
+
+    .esperar{
+      background:#facc15;
+      color:black;
+    }
+
+    .corretiva{
+      background:#ef4444;
+      color:white;
+    }
+
+    .proxima{
+      background:#3b82f6;
+      color:white;
+      max-width:350px;
+      margin:25px auto;
+      display:block;
+      font-size:16px;
+    }
+
+    .log{
+      margin-top:20px;
+      background:#111827;
+      padding:15px;
+      border-radius:12px;
+      max-height:250px;
+      overflow-y:auto;
+    }
+
+    .log h2{
+      margin-bottom:10px;
+    }
+
+    .log p{
+      border-bottom:1px solid #374151;
+      padding:8px 0;
+    }
+
+  </style>
+</head>
+<body>
+
+  <h1>🚛 Oficina do Futuro</h1>
+
+  <div class="info">
+
+    <div class="card">
+      <h2>💰 Saldo</h2>
+      <p id="saldo"></p>
+    </div>
+
+    <div class="card">
+      <h2>📅 Rodada</h2>
+      <p id="rodada"></p>
+    </div>
+
+    <div class="card">
+      <h2>🚗 Veículos Ativos</h2>
+      <p id="ativos"></p>
+    </div>
+
+  </div>
+
+  <div class="evento" id="evento"></div>
+
+  <div class="veiculos" id="veiculos"></div>
+
+  <button
+    class="proxima"
+    id="btnProxima"
+    onclick="proximaRodada()"
+    disabled>
+
+    ▶ Complete todas as ações
+
+  </button>
+
+  <div class="log" id="log">
+    <h2>📋 Histórico</h2>
+  </div>
+
+  <script>
+
+    let saldo = 10000;
+    let rodada = 1;
+    let custoPreventiva = 800;
+
+    const estados = [
+      "Excelente",
+      "Bom",
+      "Regular",
+      "Ruim",
+      "QUEBRADO"
+    ];
+
+    let veiculos = [
+      {estado:0, acao:false},
+      {estado:1, acao:false},
+      {estado:1, acao:false},
+      {estado:2, acao:false},
+      {estado:3, acao:false}
+    ];
+
+    function formatarMoeda(valor){
+
+      return valor.toLocaleString("pt-BR",{
+        style:"currency",
+        currency:"BRL"
+      });
+    }
+
+    const eventos = [
+
+      {
+        titulo:"🔧 Pane mecânica inesperada",
+
+        descricao:
+        "Um dos veículos sofreu desgaste inesperado devido ao uso intenso nas entregas.",
+
+        efeito:()=>{
+
+          const index =
+            Math.floor(Math.random()*veiculos.length);
+
+          if(veiculos[index].estado < 4){
+
+            veiculos[index].estado++;
+
+            adicionarLog(
+              `Veículo ${index+1} sofreu pane mecânica inesperada.`
+            );
+
+            return `O Veículo ${index+1} piorou sua condição.`;
+          }
+
+          return "Nenhum impacto nesta rodada.";
+        }
+      },
+
+      {
+        titulo:"📈 Aumento no preço de peças",
+
+        descricao:
+        "Os fornecedores reajustaram o valor das peças automotivas.",
+
+        efeito:()=>{
+
+          custoPreventiva = 1200;
+
+          adicionarLog(
+            "O custo da manutenção preventiva subiu para R$ 1.200,00."
+          );
+
+          return "Preventivas ficaram mais caras nesta rodada.";
+        }
+      },
+
+      {
+        titulo:"🛠 Inspeção obrigatória",
+
+        descricao:
+        "A empresa precisou realizar inspeções técnicas obrigatórias.",
+
+        efeito:()=>{
+
+          saldo -= 500;
+
+          adicionarLog(
+            `A empresa pagou ${formatarMoeda(500)} em inspeções.`
+          );
+
+          return `Foi descontado ${formatarMoeda(500)} do caixa.`;
+        }
+      },
+
+      {
+        titulo:"📦 Demanda extra de transporte",
+
+        descricao:
+        "A empresa recebeu contratos extras de entrega.",
+
+        efeito:()=>{
+
+          saldo += 2000;
+
+          adicionarLog(
+            `A empresa recebeu ${formatarMoeda(2000)} extras em contratos.`
+          );
+
+          return `A empresa ganhou ${formatarMoeda(2000)} adicionais.`;
+        }
+      }
+    ];
+
+    let eventoAtual = eventos[0];
+
+    function renderizar(){
+
+      document.getElementById("saldo").innerText =
+        formatarMoeda(saldo);
+
+      document.getElementById("rodada").innerText =
+        `${rodada} / 5`;
+
+      const ativos =
+        veiculos.filter(v=>v.estado !== 4).length;
+
+      document.getElementById("ativos").innerText =
+        ativos;
+
+      const area =
+        document.getElementById("veiculos");
+
+      area.innerHTML = "";
+
+      veiculos.forEach((v,index)=>{
+
+        let cor = "#22c55e";
+
+        if(v.estado === 1) cor="#84cc16";
+        if(v.estado === 2) cor="#facc15";
+        if(v.estado === 3) cor="#ef4444";
+        if(v.estado === 4) cor="#7f1d1d";
+
+        area.innerHTML += `
+
+          <div class="veiculo">
+
+            <h3>🚚 Veículo ${index+1}</h3>
+
+            <div
+              class="status"
+              style="color:${cor}">
+
+              ${estados[v.estado]}
+
+            </div>
+
+            <button
+              class="preventiva"
+              onclick="preventiva(${index})"
+              ${v.acao || v.estado === 4 || v.estado === 0 ? "disabled" : ""}>
+
+              🔧 Preventiva
+              (${formatarMoeda(custoPreventiva)})
+
+            </button>
+
+            <button
+              class="esperar"
+              onclick="esperar(${index})"
+              ${v.acao || v.estado === 4 ? "disabled" : ""}>
+
+              ⏳ Esperar
+
+            </button>
+
+            <button
+              class="corretiva"
+              onclick="corretiva(${index})"
+              ${v.acao || v.estado !== 4 ? "disabled" : ""}>
+
+              🛠 Corretiva
+              (${formatarMoeda(2500)})
+
+            </button>
+
+          </div>
+        `;
+      });
+
+      atualizarBotaoRodada();
+    }
+
+    function atualizarBotaoRodada(){
+
+      const todasAcoes =
+        veiculos.every(v => v.acao);
+
+      const botao =
+        document.getElementById("btnProxima");
+
+      botao.disabled = !todasAcoes;
+
+      if(todasAcoes){
+
+        botao.innerText =
+          "▶ Próxima Rodada";
+
+      }else{
+
+        botao.innerText =
+          "▶ Complete todas as ações";
+      }
+    }
+
+    function registrarAcao(index){
+
+      veiculos[index].acao = true;
+
+      renderizar();
+    }
+
+    function preventiva(index){
+
+      if(saldo < custoPreventiva){
+
+        alert("Saldo insuficiente.");
+
+        return;
+      }
+
+      saldo -= custoPreventiva;
+
+      if(veiculos[index].estado > 0){
+
+        veiculos[index].estado--;
+      }
+
+      adicionarLog(
+        `Preventiva realizada no Veículo ${index+1}.`
+      );
+
+      registrarAcao(index);
+    }
+
+    function esperar(index){
+
+      if(veiculos[index].estado < 4){
+
+        veiculos[index].estado++;
+
+      }
+
+      adicionarLog(
+        `Você decidiu não fazer manutenção no Veículo ${index+1}. A condição do veículo piorou.`
+      );
+
+      registrarAcao(index);
+    }
+
+    function corretiva(index){
+
+      if(saldo < 2500){
+
+        alert("Saldo insuficiente.");
+
+        return;
+      }
+
+      saldo -= 2500;
+
+      veiculos[index].estado = 1;
+
+      adicionarLog(
+        `Corretiva realizada no Veículo ${index+1}.`
+      );
+
+      registrarAcao(index);
+    }
+
+    function proximaRodada(){
+
+      if(rodada >= 5){
+
+        finalizarJogo();
+
+        return;
+      }
+
+      rodada++;
+
+      custoPreventiva = 800;
+
+      veiculos.forEach(v=>{
+
+        v.acao = false;
+
+      });
+
+      eventoAtual =
+        eventos[Math.floor(Math.random()*eventos.length)];
+
+      const resultado =
+        eventoAtual.efeito();
+
+      document.getElementById("evento").innerHTML = `
+
+        <h2>${eventoAtual.titulo}</h2>
+
+        <p>
+          ${eventoAtual.descricao}
+        </p>
+
+        <br>
+
+        <strong>
+          Impacto da rodada:
+        </strong>
+
+        <p>
+          ${resultado}
+        </p>
+      `;
+
+      renderizar();
+    }
+
+    function finalizarJogo(){
+
+      const excelentes =
+        veiculos.filter(v => v.estado === 0).length;
+
+      const bons =
+        veiculos.filter(v => v.estado === 1).length;
+
+      const regulares =
+        veiculos.filter(v => v.estado === 2).length;
+
+      const ruins =
+        veiculos.filter(v => v.estado === 3).length;
+
+      const quebrados =
+        veiculos.filter(v => v.estado === 4).length;
+
+      let pontuacao =
+        (excelentes * 4) +
+        (bons * 3) +
+        (regulares * 2) +
+        (ruins * 1);
+
+      let mensagem = `
+
+🏁 FIM DO JOGO
+
+💰 Saldo Final:
+${formatarMoeda(saldo)}
+
+🚚 Situação da Frota:
+
+✅ Excelente: ${excelentes}
+🟢 Bom: ${bons}
+🟡 Regular: ${regulares}
+🟠 Ruim: ${ruins}
+🔴 Quebrado: ${quebrados}
+
+⭐ Pontuação Final:
+${pontuacao} pontos
+
+`;
+
+      if(quebrados === 0 && pontuacao >= 15){
+
+        mensagem +=
+          "🏆 RESULTADO: Gestão Excelente da Frota!";
+
+      }
+      else if(pontuacao >= 10){
+
+        mensagem +=
+          "👍 RESULTADO: Boa gestão da manutenção.";
+
+      }
+      else if(pontuacao >= 6){
+
+        mensagem +=
+          "⚠ RESULTADO: Gestão mediana. Há riscos operacionais.";
+
+      }
+      else{
+
+        mensagem +=
+          "🚨 RESULTADO: Frota em situação crítica!";
+      }
+
+      alert(mensagem);
+    }
+
+    function adicionarLog(texto){
+
+      const log =
+        document.getElementById("log");
+
+      log.innerHTML += `
+        <p>${texto}</p>
+      `;
+    }
+
+    document.getElementById("evento").innerHTML = `
+
+      <h2>🚦 Início do Jogo</h2>
+
+      <p>
+        Você deve escolher uma ação para TODOS os veículos antes de avançar para a próxima rodada.
+      </p>
+
+      <br>
+
+      <strong>Objetivo:</strong>
+
+      <p>
+        Manter a frota funcionando com o menor custo possível até o final das 5 rodadas.
+      </p>
+    `;
+
+    renderizar();
+
+  </script>
+
+</body>
+</html>
